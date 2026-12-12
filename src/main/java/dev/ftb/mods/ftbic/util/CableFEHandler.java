@@ -2,6 +2,7 @@ package dev.ftb.mods.ftbic.util;
 
 import dev.ftb.mods.ftbic.FTBICConfig;
 import dev.ftb.mods.ftbic.block.CableBlock;
+import dev.ftb.mods.ftbic.block.entity.ElectricBlockEntity;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.BitSet;
 import java.util.Collections;
@@ -59,7 +60,7 @@ public final class CableFEHandler implements EnergyHandler {
             int offered = Math.min(amount, ZapFEConversion.zapsToFEFloor(cable.tier.transferRate()));
             if (offered <= 0) return 0;
             CableRouteCache.Route route = CableRouteCache.get(level, pos, cable.tier);
-            TickMemo memo = memo(level);
+            TickMemo memo = memo(level, pos);
             if (memo.saturated.contains(route)) return 0;
             int remaining = offered;
             BlockPos source = side == null ? null : pos.relative(side);
@@ -93,11 +94,12 @@ public final class CableFEHandler implements EnergyHandler {
         }
     }
 
-    private static TickMemo memo(ServerLevel level) {
+    private static TickMemo memo(ServerLevel level, BlockPos pos) {
         long now = level.getGameTime();
+        long network = ElectricBlockEntity.getCurrentElectricNetwork(level, pos);
         TickMemo memo = MEMOS.get(level);
-        if (memo == null || memo.tick != now) {
-            memo = new TickMemo(now);
+        if (memo == null || memo.tick != now || memo.network != network) {
+            memo = new TickMemo(now, network);
             MEMOS.put(level, memo);
         }
         return memo;
@@ -110,11 +112,13 @@ public final class CableFEHandler implements EnergyHandler {
 
     private static final class TickMemo {
         private final long tick;
+        private final long network;
         private final Set<CableRouteCache.Route> saturated = Collections.newSetFromMap(new IdentityHashMap<>());
         private final LongOpenHashSet full = new LongOpenHashSet();
 
-        private TickMemo(long tick) {
+        private TickMemo(long tick, long network) {
             this.tick = tick;
+            this.network = network;
         }
     }
 
