@@ -74,6 +74,7 @@ public class AntimatterConstructorBlockEntity extends ElectricBlockEntityRef {
             }
         }
 
+        if (progress >= PRODUCTION_THRESHOLD && !tryOutput()) return;
         if (energy <= 0D) return;
 
         double drain = Math.min(energy, electricBlockInstance.maxEnergyInput.get());
@@ -86,17 +87,22 @@ public class AntimatterConstructorBlockEntity extends ElectricBlockEntityRef {
         progress += boostedPart * boostMult + normalPart;
         active = true;
 
-        if (progress >= PRODUCTION_THRESHOLD) {
-            ItemStack result = new ItemStack(FTBICItems.ANTIMATTER.item.get());
-            if (outputItems.length > 0
-                    && (outputItems[0].isEmpty()
-                            || (outputItems[0].getItem() == result.getItem()
-                                    && outputItems[0].getCount() < outputItems[0].getMaxStackSize()))) {
-                if (outputItems[0].isEmpty()) outputItems[0] = result;
-                else outputItems[0].grow(1);
-                progress -= PRODUCTION_THRESHOLD;
-                setChanged();
-            }
+        if (progress >= PRODUCTION_THRESHOLD) tryOutput();
+    }
+
+    private boolean tryOutput() {
+        if (outputItems.length == 0) return false;
+        ItemStack result = new ItemStack(FTBICItems.ANTIMATTER.item.get());
+        ItemStack current = outputItems[0];
+        if (current.isEmpty()) {
+            outputItems[0] = result;
+        } else if (current.getItem() == result.getItem() && current.getCount() < current.getMaxStackSize()) {
+            current.grow(1);
+        } else {
+            return false;
         }
+        progress -= PRODUCTION_THRESHOLD;
+        setChanged();
+        return true;
     }
 }
