@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * Generated refining recipes are now added at normal event priority instead of high, so Almost Unified, which runs at high priority, now runs before the generator. Pack scripts that edit these generated recipes need KubeJS 8.0.9 or newer, which runs its recipe event at low priority, after them.
 * Energy transfers do less repeated work when looking up a machine's facing and side settings, and skip the side checks entirely for machines that are already full (FTBTeam/FTB-Industrial-Contraptions#74).
+* Updated the Brazilian Portuguese translation, which also fixes garbled text in Jade's burnt-machine tooltip (FTBTeam/FTB-Industrial-Contraptions#75).
 
 ### Fixed
 
