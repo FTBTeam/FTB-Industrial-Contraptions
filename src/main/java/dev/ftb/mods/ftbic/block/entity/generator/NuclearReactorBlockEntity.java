@@ -267,8 +267,20 @@ public class NuclearReactorBlockEntity extends GeneratorBlockEntity {
 
     private void checkPoweredState(Level level, BlockPos pos) {
         if (reactor.allowRedstoneControl) {
-            reactor.paused = !level.hasNeighborSignal(pos);
+            reactor.paused = !hasRedstoneSignal(level, pos);
         }
+    }
+
+    private static boolean hasRedstoneSignal(Level level, BlockPos pos) {
+        if (level.hasNeighborSignal(pos)) return true;
+        for (Direction dir : FTBICUtils.DIRECTIONS) {
+            BlockPos chamberPos = pos.relative(dir);
+            if (level.getBlockState(chamberPos).getBlock() instanceof NuclearReactorChamberBlock
+                    && level.hasNeighborSignal(chamberPos)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override
