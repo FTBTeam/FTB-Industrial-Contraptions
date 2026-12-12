@@ -68,7 +68,6 @@ import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
 public class ElectricBlockEntity extends BlockEntity implements ZapEnergyHandler {
-    // Block states are immutable. Keep only the last lookup; rotations and property changes miss immediately.
     @Nullable
     private FacingCache cachedFacing;
 
@@ -539,7 +538,6 @@ public class ElectricBlockEntity extends BlockEntity implements ZapEnergyHandler
             if (cached != null && state == cached.state() && property == cached.property()) {
                 return cached.direction();
             }
-            // Resolve before caching so failed lookups retain their original behavior.
             Direction facing = state.getValue(property);
             cachedFacing = new FacingCache(state, property, facing);
             return facing;

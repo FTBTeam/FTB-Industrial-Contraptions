@@ -32,7 +32,6 @@ public class ElectricBlockEnergyHandler extends SnapshotJournal<Double> implemen
         return fe >= (double) Long.MAX_VALUE ? Long.MAX_VALUE : (long) fe;
     }
 
-    // Queried only for this exact storage implementation, never forwarding subclasses.
     boolean hasNoInsertRoom() {
         return !canInsert || be.isBurnt() || be.getEnergyCapacity() - be.getEnergy() <= 0D;
     }

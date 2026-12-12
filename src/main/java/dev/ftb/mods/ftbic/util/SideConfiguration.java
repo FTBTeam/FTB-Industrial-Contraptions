@@ -27,7 +27,6 @@ public record SideConfiguration(int items, int fluids, int energy) {
     }
 
     private static final class Modes {
-        // Enum.values() clones its array. Keep this private copy out of the per-transfer path.
         private static final Mode[] VALUES = Mode.values();
     }
 
