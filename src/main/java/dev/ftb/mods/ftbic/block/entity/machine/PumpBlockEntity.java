@@ -2,6 +2,7 @@ package dev.ftb.mods.ftbic.block.entity.machine;
 
 import dev.ftb.mods.ftbic.FTBICConfig;
 import dev.ftb.mods.ftbic.block.FTBICElectricBlocks;
+import dev.ftb.mods.ftbic.item.FluidCellItem;
 import dev.ftb.mods.ftbic.screen.PumpMenu;
 import dev.ftb.mods.ftbic.util.FTBICUtils;
 import dev.ftb.mods.ftbic.util.SideConfiguration;
@@ -25,6 +26,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.neoforged.neoforge.capabilities.BlockCapabilityCache;
 import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.fluid.FluidResource;
 import net.neoforged.neoforge.transfer.transaction.Transaction;
@@ -118,20 +120,32 @@ public class PumpBlockEntity extends DiggingBaseBlockEntity {
     }
 
     public void tryFillBucket() {
-        if (fluidAmount < 1000 || storedFluid == Fluids.EMPTY) return;
+        if (storedFluid == Fluids.EMPTY) return;
         if (inputItems.length == 0 || inputItems[0].isEmpty()) return;
-        if (inputItems[0].getItem() != Items.BUCKET) return;
+        ItemStack input = inputItems[0];
 
         ItemStack filled;
-        if (storedFluid == Fluids.WATER) filled = new ItemStack(Items.WATER_BUCKET);
-        else if (storedFluid == Fluids.LAVA) filled = new ItemStack(Items.LAVA_BUCKET);
-        else return;
+        int cost;
+        if (input.getItem() == Items.BUCKET) {
+            if (storedFluid == Fluids.WATER) filled = new ItemStack(Items.WATER_BUCKET);
+            else if (storedFluid == Fluids.LAVA) filled = new ItemStack(Items.LAVA_BUCKET);
+            else return;
+            cost = 1000;
+        } else if (input.getItem() instanceof FluidCellItem
+                && FluidCellItem.getStored(input).isEmpty()) {
+            cost = FluidCellItem.capacity();
+            filled = input.copyWithCount(1);
+            FluidCellItem.setStored(filled, new FluidStack(storedFluid, cost));
+        } else {
+            return;
+        }
+        if (fluidAmount < cost) return;
 
         ItemStack leftover = addToOutputs(filled);
         if (!leftover.isEmpty()) return;
-        inputItems[0].shrink(1);
-        if (inputItems[0].getCount() <= 0) inputItems[0] = ItemStack.EMPTY;
-        fluidAmount -= 1000;
+        input.shrink(1);
+        if (input.getCount() <= 0) inputItems[0] = ItemStack.EMPTY;
+        fluidAmount -= cost;
         if (fluidAmount == 0) storedFluid = Fluids.EMPTY;
         setChanged();
     }
