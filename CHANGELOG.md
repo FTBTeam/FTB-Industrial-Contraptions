@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * The Pump fills empty Fluid Cells placed in its input slot, the same way it fills empty Buckets (FTBTeam/FTB-Mods-Issues#2249).
 
+### Changed
+
+* Generated refining recipes are now added at normal event priority instead of high, so Almost Unified, which runs at high priority, now runs before the generator. Pack scripts that edit these generated recipes need KubeJS 8.0.9 or newer, which runs its recipe event at low priority, after them.
+
 ### Fixed
 
 * The Powered Crafting Table no longer crafts before its locked slots are filled. Before, a table locked to nine Iron Ingots would turn the first ingot that arrived into Iron Nuggets instead of waiting to make an Iron Block (FTBTeam/FTB-Mods-Issues#2273).
