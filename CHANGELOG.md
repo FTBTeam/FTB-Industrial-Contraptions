@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [26.1.2.21]
 
+### Fixed
+
+* The Powered Crafting Table no longer crafts before its locked slots are filled. Before, a table locked to nine Iron Ingots would turn the first ingot that arrived into Iron Nuggets instead of waiting to make an Iron Block (FTBTeam/FTB-Mods-Issues#2273).
+
 ## [26.1.2.20]
 
 ### Fixed
