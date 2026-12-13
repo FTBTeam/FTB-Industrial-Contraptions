@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-* The Pump fills empty Fluid Cells placed in its input slot, the same way it fills empty Buckets (FTBTeam/FTB-Mods-Issues#2249).
+* The Pump collects modded fluid sources and fills compatible fluid containers, including Buckets and Fluid Cells (FTBTeam/FTB-Mods-Issues#2249).
 
 ### Changed
 

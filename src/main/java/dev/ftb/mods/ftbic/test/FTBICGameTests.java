@@ -115,6 +115,8 @@ public class FTBICGameTests {
         reg(event, "digging_quarry_clears_fluid", DiggingGameTests::quarryClearsFluid, env, 100);
         reg(event, "digging_speed_carries_over", DiggingGameTests::speedCarriesOver, env, 100);
         reg(event, "digging_pump_uses_own_settings", DiggingGameTests::pumpUsesOwnSettings, env, 100);
+        reg(event, "pump_drains_sources", DiggingGameTests::pumpDrainsSources, env, 100);
+        reg(event, "pump_fills_containers", DiggingGameTests::pumpFillsContainers, env, 100);
         reg(event, "digging_landmark_area", DiggingGameTests::landmarkArea, env, 100);
         reg(event, "digging_protected_block_skipped", DiggingGameTests::protectedBlockSkipped, env, 100);
         reg(event, "machine_fix_crafting_remainders", MachineFixGameTests::craftingTableRemainders, env, 100);
