@@ -32,5 +32,6 @@ item_ids:
 * 40 ticks to mine a fluid block, 10 ticks to move the pipe down one step.
 * By default, drained fluids are replaced with <ItemLink id="exfluid" /> to prevent infinite-source exploits. Disable in config if you prefer hollow holes.
 * Pipe connected machines or <ItemLink id="fluid_cell" />s to the side to export the fluid.
+* Place a Bucket, <ItemLink id="fluid_cell" />, or other compatible fluid container in the input slot. The pump transfers as much of the stored fluid as the container accepts, then moves it to the output slot.
 
 **Stats:** HV tier, <Energy config="machines.pump_capacity" /> buffer, <Energy config="machines.pump_use" rate="true" /> use.

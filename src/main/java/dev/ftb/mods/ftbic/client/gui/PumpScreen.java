@@ -7,9 +7,6 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ServerboundContainerButtonClickPacket;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.level.material.Fluid;
-import net.minecraft.world.level.material.Fluids;
-import net.neoforged.neoforge.fluids.FluidStack;
 
 public class PumpScreen extends ElectricBlockScreen<PumpMenu> {
     public PumpScreen(PumpMenu menu, Inventory inv, Component title) {
@@ -28,15 +25,7 @@ public class PumpScreen extends ElectricBlockScreen<PumpMenu> {
         }
         drawSlot(g, leftPos + 106, topPos + 52);
 
-        Fluid fluid =
-                switch (this.menu.getFluidKind()) {
-                    case 1 -> Fluids.WATER;
-                    case 2 -> Fluids.LAVA;
-                    default -> Fluids.EMPTY;
-                };
-        FluidStack stored =
-                fluid == Fluids.EMPTY ? FluidStack.EMPTY : new FluidStack(fluid, this.menu.getFluidAmount());
-        drawTank(g, leftPos + 79, topPos + 16, stored, 128_000);
+        drawTank(g, leftPos + 79, topPos + 16, menu.getStoredFluid(), menu.tankCapacity.get());
 
         drawSmallPauseButton(g, leftPos + 106, topPos + 17, mouseX, mouseY, this.menu.isPaused());
     }
@@ -44,15 +33,7 @@ public class PumpScreen extends ElectricBlockScreen<PumpMenu> {
     @Override
     protected void extractOverlayTooltips(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         super.extractOverlayTooltips(g, mouseX, mouseY);
-        Fluid fluid =
-                switch (this.menu.getFluidKind()) {
-                    case 1 -> Fluids.WATER;
-                    case 2 -> Fluids.LAVA;
-                    default -> Fluids.EMPTY;
-                };
-        FluidStack stored =
-                fluid == Fluids.EMPTY ? FluidStack.EMPTY : new FluidStack(fluid, this.menu.getFluidAmount());
-        tankTooltip(g, leftPos + 79, topPos + 16, mouseX, mouseY, stored, 128_000);
+        tankTooltip(g, leftPos + 79, topPos + 16, mouseX, mouseY, menu.getStoredFluid(), menu.tankCapacity.get());
         if (isIn(mouseX, mouseY, leftPos + 106, topPos + 17, 9, 10)) {
             g.setTooltipForNextFrame(
                     Component.translatable(this.menu.isPaused() ? "ftbic.gui.pump.paused" : "ftbic.gui.pump.running"),

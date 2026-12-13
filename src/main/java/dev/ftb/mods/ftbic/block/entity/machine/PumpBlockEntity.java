@@ -15,7 +15,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.BucketPickup;
+import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.material.Fluid;
@@ -25,8 +26,12 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.neoforged.neoforge.capabilities.BlockCapabilityCache;
 import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.fluids.FluidType;
 import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.access.ItemAccess;
 import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.item.ItemStacksResourceHandler;
 import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 public class PumpBlockEntity extends DiggingBaseBlockEntity {
@@ -86,52 +91,53 @@ public class PumpBlockEntity extends DiggingBaseBlockEntity {
 
     @Override
     public boolean isValidBlock(BlockState state, BlockPos pos) {
-        if (level == null) return false;
-        FluidState fluidState = state.getFluidState();
-        if (!fluidState.isSource()) return false;
-        Fluid f = fluidState.getType();
-        if (f != Fluids.WATER && f != Fluids.LAVA) return false;
-        // Reject fluids that don't match whatever is already in the tank.
-        if (storedFluid != Fluids.EMPTY && f != storedFluid) return false;
-        return fluidAmount + 1000 <= getTankCapacity();
+        FluidState fluid = state.getFluidState();
+        return !fluid.isEmpty()
+                && fluid.isSource()
+                && (storedFluid == Fluids.EMPTY || fluid.getType() == storedFluid)
+                && getTankCapacity() - fluidAmount >= FluidType.BUCKET_VOLUME;
     }
 
     @Override
     public void digBlock(BlockState state, BlockPos miningPos) {
-        if (level == null) return;
-        FluidState fluidState = state.getFluidState();
-        Fluid f = fluidState.getType();
-        if (f != Fluids.WATER && f != Fluids.LAVA) return;
-        if (storedFluid != Fluids.EMPTY && f != storedFluid) return;
-        if (fluidAmount + 1000 > getTankCapacity()) return;
+        if (level == null || !isValidBlock(state, miningPos)) return;
+        if (state.getValueOrElse(BlockStateProperties.WATERLOGGED, false)) {
+            if (!level.setBlock(miningPos, state.setValue(BlockStateProperties.WATERLOGGED, false), 3)) return;
+        } else if (state.getBlock() instanceof BucketPickup pickup && !(state.getBlock() instanceof LiquidBlock)) {
+            if (pickup.pickupBlock(null, level, miningPos, state).isEmpty()) return;
+        } else if (!level.setBlock(miningPos, fluidReplacement(), 3)) {
+            return;
+        }
 
-        storedFluid = f;
-        fluidAmount += 1000;
-        BlockState emptied = state.hasProperty(BlockStateProperties.WATERLOGGED)
-                ? state.setValue(BlockStateProperties.WATERLOGGED, false)
-                : fluidReplacement();
-        level.setBlock(miningPos, emptied, 3);
+        storedFluid = state.getFluidState().getType();
+        fluidAmount += FluidType.BUCKET_VOLUME;
         setChanged();
-
-        // Opportunistically fill a player-supplied empty bucket.
         tryFillBucket();
     }
 
     public void tryFillBucket() {
-        if (fluidAmount < 1000 || storedFluid == Fluids.EMPTY) return;
-        if (inputItems.length == 0 || inputItems[0].isEmpty()) return;
-        if (inputItems[0].getItem() != Items.BUCKET) return;
+        if (fluidAmount <= 0 || storedFluid == Fluids.EMPTY || inputItems.length == 0) return;
+        ItemStack input = inputItems[0];
+        if (input.isEmpty()) return;
 
-        ItemStack filled;
-        if (storedFluid == Fluids.WATER) filled = new ItemStack(Items.WATER_BUCKET);
-        else if (storedFluid == Fluids.LAVA) filled = new ItemStack(Items.LAVA_BUCKET);
-        else return;
+        // A container may change item type when filled, as a bucket does.
+        var slot = new ItemStacksResourceHandler(1);
+        slot.set(0, ItemResource.of(input), 1);
+        var access = ItemAccess.forHandlerIndexStrict(slot, 0);
+        var handler = access.getCapability(Capabilities.Fluid.ITEM);
+        if (handler == null) return;
 
-        ItemStack leftover = addToOutputs(filled);
-        if (!leftover.isEmpty()) return;
-        inputItems[0].shrink(1);
-        if (inputItems[0].getCount() <= 0) inputItems[0] = ItemStack.EMPTY;
-        fluidAmount -= 1000;
+        int inserted;
+        try (Transaction tx = Transaction.openRoot()) {
+            inserted = handler.insert(FluidResource.of(storedFluid), fluidAmount, tx);
+            if (inserted == 0 || access.getAmount() != 1) return;
+            ItemStack filled = access.getResource().toStack();
+            if (!addToOutputs(filled).isEmpty()) return;
+            tx.commit();
+        }
+        input.shrink(1);
+        if (input.isEmpty()) inputItems[0] = ItemStack.EMPTY;
+        fluidAmount -= inserted;
         if (fluidAmount == 0) storedFluid = Fluids.EMPTY;
         setChanged();
     }

@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [26.1.2.21]
+
+### Added
+
+* The Pump collects modded fluid sources and fills compatible fluid containers, including Buckets and Fluid Cells (FTBTeam/FTB-Mods-Issues#2249).
+
+### Changed
+
+* Generated refining recipes are now added at normal event priority instead of high, so Almost Unified, which runs at high priority, now runs before the generator. Pack scripts that edit these generated recipes need KubeJS 8.0.9 or newer, which runs its recipe event at low priority, after them.
+* Energy transfers do less repeated work when looking up a machine's facing and side settings, and skip the side checks entirely for machines that are already full (FTBTeam/FTB-Industrial-Contraptions#74).
+* Updated the Brazilian Portuguese translation, which also fixes garbled text in Jade's burnt-machine tooltip (FTBTeam/FTB-Industrial-Contraptions#75).
+
+### Fixed
+
+* The Powered Crafting Table no longer crafts before its locked slots are filled. Before, a table locked to nine Iron Ingots would turn the first ingot that arrived into Iron Nuggets instead of waiting to make an Iron Block (FTBTeam/FTB-Mods-Issues#2273).
+* The Antimatter Constructor no longer uses power while its output slot is full (FTBTeam/FTB-Mods-Issues#2264).
+* A Nuclear Reactor with redstone control turned on now responds to a Redstone Block, or any other signal, next to one of its Reactor Chambers. Before, only a lever or redstone dust on a chamber, or a signal right next to the reactor itself, would turn it on (FTBTeam/FTB-Mods-Issues#2247).
+* A cable network now picks up a change to a machine's side settings, or a machine being placed or removed, in the same tick. Before, a machine that had turned FE away earlier in that tick was skipped until the next one.
+
 ## [26.1.2.20]
 
 ### Fixed

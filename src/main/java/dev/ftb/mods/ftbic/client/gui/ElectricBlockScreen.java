@@ -15,7 +15,6 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
@@ -135,15 +134,8 @@ public class ElectricBlockScreen<T extends ElectricBlockMenu> extends AbstractCo
         if (fluid == null || fluid.isEmpty() || capacity <= 0) {
             label = Component.translatable("ftbic.jade.fluid_empty");
         } else {
-            Identifier id = BuiltInRegistries.FLUID.getKey(fluid.getFluid());
-            String name = id == null ? "unknown" : id.getPath();
-            String key =
-                    switch (name) {
-                        case "water" -> "ftbic.jade.water";
-                        case "lava" -> "ftbic.jade.lava";
-                        default -> "ftbic.jade.fluid";
-                    };
-            label = Component.translatable(key, fluid.getAmount(), capacity);
+            label = Component.translatable(
+                    "item.ftbic.fluid_cell.contents", fluid.getAmount(), capacity, fluid.getHoverName());
         }
         g.setTooltipForNextFrame(label, mouseX, mouseY);
     }

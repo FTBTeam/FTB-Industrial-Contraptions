@@ -6,6 +6,8 @@ import dev.ftb.mods.ftbic.block.FTBICElectricBlocks;
 import dev.ftb.mods.ftbic.block.entity.machine.DiggingBaseBlockEntity;
 import dev.ftb.mods.ftbic.block.entity.machine.PumpBlockEntity;
 import dev.ftb.mods.ftbic.block.entity.machine.QuarryBlockEntity;
+import dev.ftb.mods.ftbic.item.FTBICItems;
+import dev.ftb.mods.ftbic.item.FluidCellItem;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -19,11 +21,13 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
+import net.neoforged.neoforge.fluids.FluidStack;
 
 final class DiggingGameTests {
     private static final BlockPos POS = new BlockPos(3, 5, 3);
@@ -183,6 +187,59 @@ final class DiggingGameTests {
         h.assertTrue(pump.storedFluid == Fluids.WATER, "Pump stores water");
         Block expected = fluidReplacement(FTBICConfig.MACHINES.PUMP_REPLACE_FLUID_EXFLUID.get());
         h.assertTrue(h.getBlockState(COLUMN).is(expected), "Drained source is replaced with " + expected);
+        h.succeed();
+    }
+
+    static void pumpDrainsSources(GameTestHelper h) {
+        var pump = place(h, FTBICElectricBlocks.PUMP.block.get(), PumpBlockEntity.class, 0, 0);
+        BlockPos target = h.absolutePos(COLUMN);
+        h.setBlock(COLUMN, Blocks.WATER.defaultBlockState().setValue(BlockStateProperties.LEVEL, 1));
+        pump.digBlock(h.getBlockState(COLUMN), target);
+        h.assertValueEqual(0, pump.fluidAmount, "Flowing water is left alone");
+
+        var logged = Blocks.OAK_SLAB.defaultBlockState().setValue(BlockStateProperties.WATERLOGGED, true);
+        h.setBlock(COLUMN, logged);
+        pump.storedFluid = Fluids.LAVA;
+        pump.fluidAmount = 1000;
+        pump.digBlock(logged, target);
+        h.assertValueEqual(logged, h.getBlockState(COLUMN), "A different fluid stays in the world");
+        pump.storedFluid = Fluids.WATER;
+        pump.digBlock(logged, target);
+        h.assertValueEqual(2000, pump.fluidAmount, "A matching source adds one bucket");
+        h.assertValueEqual(
+                logged.setValue(BlockStateProperties.WATERLOGGED, false),
+                h.getBlockState(COLUMN),
+                "Draining a waterlogged slab preserves the slab");
+        h.succeed();
+    }
+
+    static void pumpFillsContainers(GameTestHelper h) {
+        var pump = place(h, FTBICElectricBlocks.PUMP.block.get(), PumpBlockEntity.class, 0, 0);
+        pump.storedFluid = Fluids.LAVA;
+        pump.fluidAmount = 1000;
+        pump.inputItems[0] = new ItemStack(Items.BUCKET, 2);
+        pump.outputItems[0] = new ItemStack(Items.STONE);
+        pump.tick();
+        h.assertValueEqual(1000, pump.fluidAmount, "Blocked output preserves the tank");
+        h.assertValueEqual(2, pump.inputItems[0].getCount(), "Blocked output preserves both buckets");
+
+        pump.outputItems[0] = ItemStack.EMPTY;
+        pump.tick();
+        h.assertTrue(pump.outputItems[0].is(Items.LAVA_BUCKET), "Bucket handler exchanges the empty bucket");
+        h.assertValueEqual(1, pump.inputItems[0].getCount(), "Only one bucket is filled");
+        h.assertTrue(pump.storedFluid == Fluids.EMPTY, "Filling the bucket empties the tank");
+
+        var cell = new ItemStack(FTBICItems.FLUID_CELL.get());
+        int capacity = FluidCellItem.capacity();
+        FluidCellItem.setStored(cell, new FluidStack(Fluids.WATER, capacity - 1));
+        pump.inputItems[0] = cell;
+        pump.outputItems[0] = ItemStack.EMPTY;
+        pump.storedFluid = Fluids.WATER;
+        pump.fluidAmount = 1000;
+        pump.tick();
+        var filled = FluidCellItem.getStored(pump.outputItems[0]);
+        h.assertValueEqual(capacity, filled.getAmount(), "Partially filled cell is topped up");
+        h.assertValueEqual(999, pump.fluidAmount, "Only the accepted amount is removed");
         h.succeed();
     }
 

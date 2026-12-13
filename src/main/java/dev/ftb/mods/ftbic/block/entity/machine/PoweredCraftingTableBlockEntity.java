@@ -2,6 +2,7 @@ package dev.ftb.mods.ftbic.block.entity.machine;
 
 import dev.ftb.mods.ftbic.block.FTBICElectricBlocks;
 import dev.ftb.mods.ftbic.screen.PoweredCraftingTableMenu;
+import dev.ftb.mods.ftbic.util.GhostItem;
 import java.util.Arrays;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
@@ -42,6 +43,7 @@ public class PoweredCraftingTableBlockEntity extends BasicMachineBlockEntity {
         if (level == null || level.isClientSide() || !(level instanceof ServerLevel server)) return;
         if (inputItems.length < 9 || outputItems.length < 1) return;
         if (energy < energyUse) return;
+        if (hasEmptyLockedSlot()) return;
 
         NonNullList<ItemStack> grid = NonNullList.withSize(9, ItemStack.EMPTY);
         for (int i = 0; i < 9; i++) {
@@ -109,6 +111,13 @@ public class PoweredCraftingTableBlockEntity extends BasicMachineBlockEntity {
                     .orElse(null);
         }
         return cachedRecipe != null && cachedRecipe.matches(craft, server) ? cachedRecipe : null;
+    }
+
+    private boolean hasEmptyLockedSlot() {
+        for (GhostItem lock : getInputLocks()) {
+            if (lock.slot() < 9 && inputItems[lock.slot()].isEmpty()) return true;
+        }
+        return false;
     }
 
     private boolean gridMatchesCheck() {
